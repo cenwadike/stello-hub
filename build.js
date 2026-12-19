@@ -2,8 +2,8 @@
 const fs = require('fs'), path = require('path');
 const ROOT = __dirname;
 const TEXT = new Set(['.html', '.txt', '.xml', '.json', '']);   // '' = files like _headers
-const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const unesc = s => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const { esc, unesc, render } = require('./lib/util');
+const { loadContent, buildPages, siteParts } = require('./lib/pages');
 const js = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 const pad = n => String(n).padStart(2, '0');
 
@@ -15,14 +15,7 @@ function meta(html, name) {
 }
 const squash = s => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
-function render(tpl, vals, raw = new Set(), file = '') {
-  return tpl.replace(/\{\{([A-Z_]+)\}\}/g, (_, k) => {
-    if (!(k in vals)) throw new Error(`Unknown token {{${k}}} in ${file}`);
-    return raw.has(k) ? vals[k] : esc(vals[k]);
-  });
-}
-
-function build({ dev = false, outDir = path.join(ROOT, 'dist'), codeOut = path.join(ROOT, 'build', 'Code.gs'), overrides = {} } = {}) {
+function build({ dev = false, outDir = path.join(ROOT, 'dist'), codeOut = path.join(ROOT, 'build', 'Code.gs'), overrides = {}, contentDir = path.join(ROOT, 'content') } = {}) {
   const cfg = { ...JSON.parse(fs.readFileSync(path.join(ROOT, 'site.config.json'), 'utf8')), ...overrides };
   if (dev) cfg.endpoint = '/api/mock';
   const lastMin = cfg.closeHour * 60 - cfg.visitMinutes;
@@ -47,6 +40,10 @@ function build({ dev = false, outDir = path.join(ROOT, 'dist'), codeOut = path.j
   vals.PRICE_CARDS = cfg.pricing.items.map(p => `<div class="pc${p.price == null ? ' q' : ''}"><span class="cat">${esc(p.category)}</span><h3>${esc(p.name)}</h3><p class="amt">${esc(label(p))}</p><p>${esc(p.description)}</p>${p.includes ? `<p class="inc">${esc(p.includes)}</p>` : ''}<a href="#request" data-type="${esc(p.type)}" data-from="pricing-${esc(p.id)}">${p.price == null ? 'Request a quote' : 'Get a quote'}</a></div>`).join('\n    ');
   for (const p of cfg.pricing.items) if (p.price != null) vals['PRICE_' + p.id.toUpperCase()] = fmt(p.price);
   const raw = new Set(['PRICE_CARDS', 'PRICING_NOTE', 'BUDGET_OPTIONS', 'COURSE_OPTIONS', 'COURSE_ROWS', 'PRODUCT_ITEMS', 'PROOF_ITEMS', 'JSONLD']);
+
+  const pages = loadContent(contentDir, vals, dev);
+  Object.assign(vals, siteParts(vals, pages));
+  ['FOOTER_PAGES', 'SITEMAP_ENTRIES'].forEach(t => raw.add(t));
 
   fs.rmSync(outDir, { recursive: true, force: true });
   (function walk(dir, rel = '') {
@@ -78,6 +75,11 @@ function build({ dev = false, outDir = path.join(ROOT, 'dist'), codeOut = path.j
       fs.writeFileSync(path.join(outDir, r), out);
     }
   })(path.join(ROOT, 'src'));
+
+  if (pages.length) {
+    const template = fs.readFileSync(path.join(ROOT, 'templates', 'page.html'), 'utf8');
+    buildPages({ pages, outDir, vals, template, indexHtml: fs.readFileSync(path.join(outDir, 'index.html'), 'utf8') });
+  }
 
   // the Google script: string tokens are escaped for JS, numbers go in raw
   const jsVals = { ...vals, NAME: js(vals.NAME), OWNER_EMAIL: js(vals.OWNER_EMAIL), TZ: js(vals.TZ) };

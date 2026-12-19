@@ -1,0 +1,9 @@
+{
+    "css.validate": false,
+    "files.associations": {
+        "templates/*.html": "plaintext"
+    },
+    "[html]": {
+        "editor.formatOnSave": false
+    }
+}
