@@ -1,7 +1,7 @@
 // Local dev server: builds in dev mode, serves dist/, rebuilds on change, and fakes the Google endpoint at /api/mock.
 const http = require('http'), fs = require('fs'), path = require('path');
 const { build } = require('./build');
-const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml' };
 
 function start({ port = 8080, overrides = {}, quiet = false } = {}) {
   const run = () => build({ dev: true, overrides });
@@ -18,8 +18,10 @@ function start({ port = 8080, overrides = {}, quiet = false } = {}) {
       });
     }
     let p = decodeURIComponent(req.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html';
-    const file = path.join(dist, p);
-    if (!file.startsWith(dist) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    let file = path.join(dist, p);
+    const isFile = f => fs.existsSync(f) && fs.statSync(f).isFile();
+    if (!isFile(file) && isFile(file + '.html')) file += '.html';   // clean URLs, like the live host
+    if (!file.startsWith(dist) || !isFile(file)) {
       res.statusCode = 404; return res.end(fs.readFileSync(path.join(dist, '404.html')));
     }
     res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream'); res.end(fs.readFileSync(file));
@@ -35,7 +37,7 @@ if (require.main === module) {
   try { started = start({ port: Number(process.env.PORT) || 8080 }); } catch (e) { console.error('Build failed: ' + e.message); process.exit(1); }
   started.then(({ rebuild }) => {
     let t; const again = () => { clearTimeout(t); t = setTimeout(() => { try { rebuild(); console.log('Rebuilt'); } catch (e) { console.error(e.message); } }, 150); };
-    for (const d of ['src', 'apps-script']) fs.watch(path.join(__dirname, d), { recursive: true }, again);
+    for (const d of ['src', 'apps-script', 'content', 'templates']) fs.watch(path.join(__dirname, d), { recursive: true }, again);
     fs.watchFile(path.join(__dirname, 'site.config.json'), { interval: 500 }, again);
   });
 }

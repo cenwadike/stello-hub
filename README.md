@@ -1,10 +1,14 @@
-# Stello Hub website
+# Kernel Hub website
 
 A one-page website for a co-working space, ICT training centre and software studio, with a request form that writes to Google Sheets and Google Calendar. All free tools. No server to run. For how it fits together, see [Design and architecture](#design-and-architecture) at the end.
 
 ```
 site.config.json      <- the ONLY file you edit for details (name, city, prices, courses, hours...)
 src/                  website templates (index.html, privacy.html, 404.html, robots.txt, sitemap.xml)
+content/              your new pages and guides, one Markdown file each (see section 9)
+templates/page.html   layout shared by every content page
+lib/                  page generator and Markdown converter
+new.js                `npm run new` creates a page from an outline
 apps-script/          Google script template (Code.template.gs)
 build.js  dev.js      build and local server
 tests/                automated tests
@@ -33,7 +37,7 @@ Open http://localhost:8080. The form posts to a fake local endpoint, so you can 
 ## 3. Test it
 
 ```
-npm test               # 25 checks: SEO, links, structured data, consent, and the Google script's logic
+npm test               # 39 checks: SEO, links, structured data, consent, and the Google script's logic
 npm run test:e2e       # drives the real page in a browser (see note below)
 npm run check:launch   # lists everything still unfinished before you go live
 ```
@@ -46,7 +50,7 @@ For `test:e2e` you need a browser once: `npx playwright-core install chromium`
 1. Create a new Google Sheet. Open **Extensions > Apps Script**.
 2. Run `npm run build`. Copy the whole of `build/Code.gs` into the Apps Script editor, replacing what is there. Save.
 3. Choose the function `setup` in the dropdown and click **Run**. Approve the permissions. This creates the Requests tab, the Status dropdown and the highlighting.
-4. In Google Calendar, create two calendars named `<Your name> visits` and `<Your name> desks` (for example "Kernel Hub visits"). Skip this and everything goes on your main calendar.
+4. The script creates two calendars by itself, `<Your name> visits` and `<Your name> desks`, the first time `setup` runs. It never uses your personal calendar. To stop visits on a time or a whole day (a holiday, a training day), add an event to the visits calendar.
 5. **Deploy > New deployment > Web app.** Execute as: **Me**. Who has access: **Anyone**. Deploy and copy the URL that ends in `/exec`.
 6. Paste that URL into `endpoint` in `site.config.json`.
 7. Open the URL in your browser. You should see a short "endpoint is running" message.
@@ -100,6 +104,49 @@ Then add your domain in the host's settings. HTTPS is automatic.
 4. **Daily routine:** open the Sheet, filter Status = New, reply, update Status. Use the Next step date column for quotes.
 5. **Tag links you share** like `https://yourdomain/?utm_source=facebook&utm_medium=post`. The source lands in the Sheet with each enquiry.
 
+## 9. Adding pages and guides
+
+Three steps, and nothing else to edit:
+
+```
+npm run new -- "How much does a website cost in Kano?"
+npm run new -- "Web development course in Kano" --type page --cta course
+```
+
+1. **Create.** The command makes `content/<address>.md` as a draft. A guide lives at `/blog/<address>`. A service page (`--type page`) lives at `/<address>`.
+2. **Write.** Open the file, replace every `TODO`, then run `npm run dev` and open the address it prints. Drafts show only on your computer.
+3. **Publish.** Delete the `draft: true` line, run `npm test`, commit and push. Cloudflare rebuilds the site.
+
+**What every page gets automatically:** the same menu, footer and cookie banner as the homepage; an entry in `sitemap.xml`; a Guides index at `/blog/`; Article, breadcrumb and FAQ structured data; related-page links; and a call-to-action box that opens the request form on the right tab and records which page it came from. The build refuses to publish a page with a broken internal link.
+
+**Writing:** use `##` and `###` headings (the title becomes the H1), `-` lists, tables, `**bold**`, and `![describe the image](/photo.jpg)`. Put questions under `## FAQ` as `### Question?` followed by the answer. Link to the form anywhere with `[get a quote](cta:quote)` (also `cta:desk`, `cta:course`, `cta:visit`). Use `{{PRICE_WEBSITE}}`, `{{PRICE_ECOMMERCE}}`, `{{PRICE_MOBILE}}`, `{{PRICE_SOFTWARE}}`, `{{PRICE_SUPPORT}}`, `{{DAY_PASS_PRICE}}`, `{{CITY}}` and `{{NAME}}` so prices come from `site.config.json` and never go stale.
+
+| Front matter | Meaning |
+|---|---|
+| `title` | Page title. 60 characters or fewer. The brand name is added when it fits |
+| `description` | Search result text. 70 to 160 characters |
+| `date` | Guides only, `YYYY-MM-DD`. Add `updated:` when you change facts |
+| `type` | `blog` (default) or `page` |
+| `cta` | Which request tab the call-to-action box opens: `quote`, `desk`, `course` or `visit` |
+| `service` | Address of a service page to link to under the call-to-action |
+| `related` | Addresses of pages to link at the bottom. Chosen for you if left out |
+| `footer` | A label. The page is then linked from the footer of every page |
+| `category`, `author`, `h1`, `slug` | Optional. `author` shows a named person in the structured data |
+| `allow_short` | `true` lets a page under 300 words publish |
+| `draft` | `true` keeps it out of the live site |
+
+**What the build enforces:** no `TODO` left, at least 300 words, title and description lengths, no `#` headings, alt text on every image, no broken internal links, and no two pages with the same address. `npm run check:launch` also scans these pages for leftover placeholders.
+
+**What no program can enforce, so you must:**
+- Every page needs something only you can say: your price, a local detail, a photo, a real case. Google's spam policy targets many pages made mainly to rank, not publishing speed. Three real pages a week is fine. Three pages made by swapping a keyword is not.
+- One page per real question or intent. Do not copy a page and change only the neighbourhood or keyword.
+- Link each guide to its service page with `service:` and to the form with a `cta:` link.
+- Pages that nothing links to are warned about in the build. Use `footer:` or `related:`.
+
+**Internal links versus backlinks.** The links these pages create are internal. They help Google find pages and understand your topics, but they are not backlinks. Backlinks are links from other websites, and they come from being worth citing: universities, partners, tech communities, local press, directories, and the sites of your own products. Domain Authority, Domain Rating and similar scores are third-party estimates, and Google says it does not use them. Do not buy links.
+
+**A rhythm for three a week:** one service or pricing page, one answer to a question customers ask, one proof page (a case study or result). Each week, open Search Console and see which queries show up.
+
 ## Troubleshooting
 
 | Problem | Cause |
@@ -109,12 +156,13 @@ Then add your domain in the host's settings. HTTPS is automatic.
 | No emails arrive | Check Spam; free Google accounts have a daily email limit |
 | Visit rejected as "closed" | Times are checked against `openHour`, `closeHour`, `closedDays` and `timezone` in the config |
 | "Build failed: cannot find ... meta" or the build crashes after saving | A code formatter (Prettier, format on save) rewrote `src/index.html`. The build now tolerates this, but turn format-on-save off for `src/` (a `.prettierignore` is included) |
+| A desk request or a personal event stops visits being bookable | Old script version. Use the current `Code.gs`, deploy a new version, and run `setup` once more. It is safe to repeat. Delete old "REQUEST (unconfirmed)" events from your main calendar |
 | Banner appears every visit | The browser blocks localStorage (private mode) |
 
 ## Known limits
 
 - Requests only; no online payment and no live desk availability. You confirm by WhatsApp and collect payment by hand.
-- One page. To rank for separate searches (for example "web development course in your city"), add a page per service.
+- The homepage is one page. Add a page per service or question with `npm run new`, and keep each one genuinely useful.
 - No CAPTCHA, only a hidden trap field. Add one if spam appears.
 - GA4 only counts visitors who accept cookies, so it undercounts. The Sheet is your complete enquiry count.
 
@@ -161,7 +209,8 @@ There is no server of your own. The website is plain files on a static host. Eve
 2. Values are HTML-escaped. Course rows, price cards, product items, proof points and select options are generated from the config.
 3. Structured data (LocalBusiness and FAQ) is generated from the finished page, so the FAQ in the search results can never differ from the FAQ on the page.
 4. The same config fills `Code.template.gs`, so opening hours, timezone and owner email are set once and used by both the website and the script.
-5. `npm run dev` does the same build in dev mode: the form posts to a local fake endpoint (`/api/mock`) and rebuilds when files change.
+5. Pages in `content/` are converted from Markdown and placed in `templates/page.html`. The menu, footer, styles and cookie banner are copied from the finished homepage, so they can never drift. Internal links are checked, and the sitemap and Guides index are written for you.
+6. `npm run dev` does the same build in dev mode: the form posts to a local fake endpoint (`/api/mock`) and rebuilds when files change.
 
 ### Why it is built this way
 
@@ -239,7 +288,7 @@ The first real booking from your phone after deploying is the only test of the l
 | Prices, courses, products, proof points, hours, contact details | `site.config.json`. If you change opening hours, change `hoursText` and `hoursShort` as well |
 | Wording of a service, the FAQ, headings | `src/index.html` |
 | Add a form field | The `fieldset` in `src/index.html`, then the matching branch in `apps-script/Code.template.gs` so it is saved. Redeploy the script as a new version |
-| Add another page, for example one per service | Put it in `src/` (subfolders work). Add it to `src/sitemap.xml` and the navigation |
+| Add another page, guide or service page | `npm run new` (section 9). The sitemap and links update by themselves |
 | Use a different backend | Keep the request contract above. Point `endpoint` at it |
 
 ### Known weaknesses

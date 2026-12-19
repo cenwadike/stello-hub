@@ -1,0 +1,7 @@
+# Templates contain {{tokens}} that formatters can mangle
+src/
+apps-script/
+dist/
+build/
+content/
+templates/

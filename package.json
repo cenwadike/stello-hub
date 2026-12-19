@@ -11,7 +11,8 @@
     "dev": "node dev.js",
     "test": "node --test",
     "test:e2e": "node tests/e2e.js",
-    "check:launch": "node tests/launch-check.js"
+    "check:launch": "node tests/launch-check.js",
+    "new": "node new.js"
   },
   "devDependencies": {
     "playwright-core": "^1.65.1"

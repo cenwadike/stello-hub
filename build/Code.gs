@@ -1,5 +1,5 @@
 /**
- * Stello Hub requests backend (Google Apps Script)
+ * Kernel Hub requests backend (Google Apps Script)
  * One web app receives every website form and does four things:
  *   1. adds a row to the "Requests" sheet
  *   2. books visits (and marks desk requests) on Google Calendar
@@ -13,7 +13,7 @@ const HUB_NAME      = 'Stello ICT Hub';
 const TZ            = 'Africa/Lagos';         // your timezone, e.g. 'Asia/Kolkata'
 const VISIT_MINUTES = 30;
 const OPEN_HOUR     = 9;                      // 7am
-const CLOSE_HOUR    = 21;                     // 10pm
+const CLOSE_HOUR    = 18;                     // 10pm
 const CLOSED_DAYS   = [0];                    // 0 = Sunday
 const VISITS_CAL    = 'Stello ICT Hub visits';    // calendar name (falls back to your main one)
 const DESKS_CAL     = 'Stello ICT Hub desks';     // calendar name (falls back to your main one)
@@ -42,7 +42,8 @@ function setup() {
     SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('New').setBackground('#FFC21A').setRanges([col]).build(),
     SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Lost').setBackground('#CCCCCC').setRanges([col]).build()
   ]);
-  sh.getRange(1, 1, 1, HEADERS.length).createFilter();
+  if (!sh.getFilter()) sh.getRange(1, 1, 1, HEADERS.length).createFilter();   // safe to run setup again
+  getCal(VISITS_CAL); getCal(DESKS_CAL);                                       // create the two calendars now
   sh.autoResizeColumns(1, HEADERS.length);
 }
 
@@ -128,8 +129,17 @@ function markDesk(d) {
   return eventLink(ev, cal);
 }
 
+// Visits and desk requests each get their OWN calendar, created automatically if missing.
+// They never touch your personal calendar, so desk requests and personal events cannot block visit slots.
+// To block a time or a whole day for visits, add an event to the visits calendar.
 function getCal(name) {
-  return CalendarApp.getCalendarsByName(name)[0] || CalendarApp.getDefaultCalendar();
+  const props = PropertiesService.getScriptProperties(), key = 'cal:' + name, id = props.getProperty(key);
+  let cal = id ? CalendarApp.getCalendarById(id) : null;
+  if (!cal) {
+    cal = CalendarApp.getCalendarsByName(name)[0] || CalendarApp.createCalendar(name);
+    props.setProperty(key, cal.getId());
+  }
+  return cal;
 }
 function eventLink(ev, cal) {
   const raw = ev.getId().split('@')[0] + ' ' + cal.getId();

@@ -11,13 +11,13 @@
   "ownerEmail": "technologies.stello@gmail.com",
   "timezone": "Africa/Lagos",
   "openHour": 9,
-  "closeHour": 21,
+  "closeHour": 18,
   "closedDays": [
     0
   ],
   "visitMinutes": 30,
-  "hoursText": "Monday to Saturday, 9am to 9pm",
-  "hoursShort": "Mon to Sat, 9am to 9pm",
+  "hoursText": "Monday to Saturday, 9am to 6pm",
+  "hoursShort": "Mon to Sat, 9am to 6pm",
   "endpoint": "https://script.google.com/macros/s/AKfycbz2YysZ6kD0xruCSCs9J8Z84CGjYTWT1ImuCm0GphaVg4TcSVj535kVazMTLeW0bzCN/exec",
   "gaId": "G-ZF6NPTC79P",
   "dayPassPrice": "₦3,000",
@@ -48,21 +48,28 @@
       "length": "12 weeks",
       "level": "Intermediate",
       "starts": "January 2027",
-      "fee": "₦500,000"
+      "fee": "₦300,000"
     },
     {
       "name": "Cloud and Networking basics",
       "length": "8 weeks",
       "level": "Intermediate",
       "starts": "January 2027",
-      "fee": "₦400,000"
+      "fee": "₦300,000"
     },
     {
       "name": "Mobile app development",
       "length": "12 weeks",
       "level": "Advanced",
       "starts": "January 2027",
-      "fee": "₦600,000"
+      "fee": "₦300,000"
+    },
+    {
+      "name": "Blockchain/Web3 development",
+      "length": "12 weeks",
+      "level": "Advanced",
+      "starts": "January 2027",
+      "fee": "₦500,000"
     }
   ],
   "products": [
@@ -83,7 +90,7 @@
     }
   ],
   "proof": [
-    "Fibre internet with a solar inverter, so work does not stop when power does",
+    "Reliable internet with a solar inverter, so work does not stop when power does",
     "Trainers who build software for paying clients every week",
     "Fixed written quotes, with a delivery date on every contract",
     "2500+ students trained and 50+ projects delivered since 2018"
@@ -95,7 +102,7 @@
         "id": "website",
         "category": "Website",
         "name": "Business website",
-        "price": 350000,
+        "price": 50000,
         "description": "A fast, mobile-friendly site that shows up when customers search for you.",
         "includes": "SEO, Google Business Profile and Facebook Marketplace setup included",
         "type": "quote"
@@ -104,7 +111,7 @@
         "id": "ecommerce",
         "category": "Online store",
         "name": "E-commerce store",
-        "price": 1000000,
+        "price": 500000,
         "description": "Sell online with product pages, a cart and checkout.",
         "includes": "SEO, Google Business Profile and Facebook Marketplace setup included",
         "type": "quote"
@@ -113,7 +120,7 @@
         "id": "mobile",
         "category": "Mobile app",
         "name": "Mobile app",
-        "price": 2000000,
+        "price": 1000000,
         "description": "An Android and iOS app for your customers or your team.",
         "type": "quote"
       },
@@ -121,7 +128,7 @@
         "id": "software",
         "category": "Custom software",
         "name": "Web app or custom software",
-        "price": 2500000,
+        "price": 1500000,
         "description": "Dashboards, portals, and school or shop systems built around how you work.",
         "type": "quote"
       },
@@ -129,8 +136,8 @@
         "id": "support",
         "category": "Support",
         "name": "IT support and maintenance",
-        "price": 100000,
-        "period": "month",
+        "price": 50000,
+        "period": "yearly",
         "description": "Monthly care for your site or systems: updates, backups and fixes.",
         "type": "quote"
       },

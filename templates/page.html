@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{P_TITLE}}</title>
+  <meta name="description" content="{{P_DESC}}">
+  <link rel="canonical" href="{{P_URL}}">
+  {{P_ROBOTS}}
+  <meta name="theme-color" content="#FFC21A">
+  <meta property="og:type" content="{{P_OGTYPE}}">
+  <meta property="og:title" content="{{P_TITLE}}">
+  <meta property="og:description" content="{{P_DESC}}">
+  <meta property="og:url" content="{{P_URL}}">
+  <meta property="og:image" content="{{P_IMAGE}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">
+  <link rel="icon" href="/favicon-96x96.png" type="image/png" sizes="96x96">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Fira+Sans:wght@400;500;600&display=swap">
+  {{P_JSONLD}}
+  <style>
+    {{C_CSS}}
+
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 24px 80px
+    }
+
+    .crumbs {
+      font-size: 15px;
+      color: var(--ink2);
+      margin-bottom: 18px
+    }
+
+    .crumbs a {
+      text-decoration: underline;
+      text-underline-offset: 3px
+    }
+
+    .page h1 {
+      font-size: 44px;
+      margin-bottom: 12px
+    }
+
+    .page .meta {
+      color: var(--ink2);
+      font-size: 15px;
+      margin-bottom: 32px
+    }
+
+    .prose {
+      font-size: 19px;
+      line-height: 1.7
+    }
+
+    .prose p,
+    .prose ul,
+    .prose ol,
+    .prose blockquote,
+    .prose .tw {
+      margin-bottom: 20px
+    }
+
+    .prose h2 {
+      font-size: 30px;
+      max-width: none;
+      margin: 44px 0 14px
+    }
+
+    .prose h3 {
+      font-family: 'Fira Sans', sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      letter-spacing: 0;
+      margin: 30px 0 8px
+    }
+
+    .prose ul,
+    .prose ol {
+      padding-left: 26px
+    }
+
+    .prose li {
+      margin-bottom: 8px
+    }
+
+    .prose a {
+      color: var(--teal);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 500
+    }
+
+    .prose blockquote {
+      border-left: 4px solid var(--yel);
+      padding: 4px 0 4px 20px;
+      color: var(--ink2)
+    }
+
+    .prose img {
+      max-width: 100%;
+      height: auto;
+      border: 2px solid var(--ink);
+      margin-bottom: 20px
+    }
+
+    .prose code {
+      background: var(--tealbg);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: .9em
+    }
+
+    .prose table {
+      font-size: 17px
+    }
+
+    .cta-box {
+      background: var(--yel);
+      border: 3px solid var(--ink);
+      padding: 36px;
+      margin-top: 56px
+    }
+
+    .cta-box h2 {
+      font-size: 30px;
+      margin: 0 0 10px;
+      max-width: none
+    }
+
+    .cta-box p {
+      margin-bottom: 22px
+    }
+
+    .cta-box .btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap
+    }
+
+    .cta-box .more {
+      margin: 18px 0 0;
+      font-size: 16px
+    }
+
+    .cta-box .more a {
+      text-decoration: underline
+    }
+
+    .related {
+      margin-top: 56px
+    }
+
+    .related h2 {
+      font-size: 26px;
+      margin-bottom: 14px
+    }
+
+    .related ul {
+      list-style: none
+    }
+
+    .related li {
+      padding: 14px 0;
+      border-top: 1px solid var(--line)
+    }
+
+    .related li a {
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      display: block
+    }
+
+    .related li span {
+      color: var(--ink2);
+      font-size: 16px
+    }
+
+    .posts article {
+      padding: 22px 0;
+      border-top: 2px solid var(--ink)
+    }
+
+    .posts h2 {
+      font-size: 26px;
+      margin-bottom: 6px;
+      max-width: none
+    }
+
+    .posts p {
+      color: var(--ink2)
+    }
+
+    @media(max-width:700px) {
+      .page h1 {
+        font-size: 34px
+      }
+
+      .prose {
+        font-size: 18px
+      }
+
+      .cta-box {
+        padding: 24px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  {{C_NAV}}
+  <main>
+    <article class="page">
+      <p class="crumbs"><a href="/">Home</a> / {{P_CRUMB}}</p>
+      <h1>{{P_HEADING}}</h1>
+      {{P_META}}
+      <div class="prose">
+        {{P_BODY}}
+      </div>
+      {{P_CTA}}
+      {{P_RELATED}}
+    </article>
+  </main>
+  {{C_FOOTER}}
+  {{C_CC}}
+  <script>
+    // every call-to-action link on a content page is counted if the visitor accepted analytics
+    document.addEventListener('click', e => {
+      const a = e.target.closest('[data-cta],[data-type]'); if (!a) return;
+      track('cta_click', { cta_type: a.dataset.cta || a.dataset.type, cta_location: a.dataset.from || 'page' });
+    });
+    {{C_JS}}
+  </script>
+</body>
+
+</html>

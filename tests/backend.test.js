@@ -7,23 +7,33 @@ const { build } = require('../build');
 function sandbox() {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'kh-be-')), codeOut = path.join(out, 'Code.gs');
   build({ dev: true, outDir: out, codeOut });
-  const rows = [], mails = [], events = [];
-  const cal = { getId: () => 'cal@x', getEvents: (s, e) => events.filter(v => v.start < e && v.end > s),
-    createEvent(title, start, end, opts) { const ev = { title, start, end, opts, getId: () => 'evt' + events.length + '@google.com' }; events.push(ev); return ev; },
-    createAllDayEvent(title, start, end, opts) { const ev = { title, start, end, opts, allDay: true, getId: () => 'day' + events.length + '@google.com' }; events.push(ev); return ev; } };
+  const rows = [], mails = [], events = [], calendars = {}, props = {};
+  const mkCal = name => ({
+    name, id: 'cal-' + name, getId() { return this.id; },
+    getEvents(s, e) { return events.filter(v => v.cal === this && v.start < e && v.end > s); },
+    createEvent(title, start, end, opts) { const ev = { cal: this, title, start, end, opts, getId: () => 'evt' + events.length + '@google.com' }; events.push(ev); return ev; },
+    createAllDayEvent(title, start, end, opts) { const ev = { cal: this, title, start, end, opts, allDay: true, getId: () => 'day' + events.length + '@google.com' }; events.push(ev); return ev; }
+  });
+  const main = mkCal('main');
   const ctx = vm.createContext({
     Utilities: {
       parseDate: (s) => new Date(s.length > 10 ? s.replace(' ', 'T') + ':00Z' : s + 'T00:00:00Z'),
       formatDate: (d, tz, f) => f === 'u' ? String(d.getUTCDay() || 7) : f === 'H' ? String(d.getUTCHours()) : 'T0000',
-      base64EncodeWebSafe: s => Buffer.from(s).toString('base64url') },
+      base64EncodeWebSafe: s => Buffer.from(s).toString('base64url')
+    },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() { }, releaseLock() { } }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => ({ appendRow: r => rows.push(r) }) }) },
-    CalendarApp: { getCalendarsByName: () => [cal], getDefaultCalendar: () => cal },
-    MailApp: { sendEmail: (to, subject, body) => mails.push({ to, subject, body }) }, JSON, String, Number, Math, Date });
+    CalendarApp: {
+      getCalendarsByName: n => (calendars[n] ? [calendars[n]] : []), createCalendar: n => (calendars[n] = mkCal(n)), getDefaultCalendar: () => main,
+      getCalendarById: id => Object.values(calendars).concat(main).find(c => c.id === id) || null
+    },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+    MailApp: { sendEmail: (to, subject, body) => mails.push({ to, subject, body }) }, JSON, String, Number, Math, Date
+  });
   vm.runInContext(fs.readFileSync(codeOut, 'utf8'), ctx);
   const post = o => JSON.parse(vm.runInContext('doPost', ctx)({ postData: { contents: JSON.stringify(o) } }).s);
-  return { post, rows, mails, events };
+  return { post, rows, mails, events, calendars, main };
 }
 const base = { name: 'Ada Obi', phone: '+234 801 234 5678', email: 'ada@example.com' };
 const visit = (date, time, extra = {}) => ({ ...base, type: 'visit', visitDate: date, visitTime: time, source: 'nav > visit', ...extra });
@@ -64,4 +74,30 @@ test('course and quote requests log a row without touching the calendar', () => 
 test('spreadsheet formula injection is neutralised', () => {
   const t = sandbox(); t.post({ ...base, name: '=HYPERLINK("http://evil","x")', type: 'quote', brief: 'x' });
   assert.ok(t.rows[0][3].startsWith("'="));
+});
+
+// Regression: desk requests used to block visits (and each other) because they shared one calendar
+const at = (date, h) => new Date(`${date}T${String(h).padStart(2, '0')}:00:00Z`);
+test('a desk request does not block a visit on the same day', () => {
+  const t = sandbox(); t.post({ ...base, type: 'desk', deskPlan: 'Day pass', deskStart: MON, deskDays: '1' });
+  assert.equal(t.post(visit(MON, '10:00')).ok, true);
+});
+test('several desk requests on the same day are all accepted', () => {
+  const t = sandbox();
+  for (const n of ['A', 'B', 'C']) assert.equal(t.post({ ...base, name: n, type: 'desk', deskStart: MON, deskDays: '1' }).ok, true);
+  assert.equal(t.rows.length, 3);
+});
+test('events on your personal calendar never block visit slots', () => {
+  const t = sandbox(); t.main.createEvent('Personal meeting', at(MON, 9), at(MON, 12));
+  assert.equal(t.post(visit(MON, '10:00')).ok, true);
+});
+test('visits and desk requests each get their own calendar, created once and reused', () => {
+  const t = sandbox(); t.post(visit(MON, '10:00')); t.post(visit(MON, '11:00')); t.post({ ...base, type: 'desk', deskStart: MON });
+  assert.ok(Object.keys(t.calendars).some(n => /visits$/.test(n)) && Object.keys(t.calendars).some(n => /desks$/.test(n)));
+  assert.equal(Object.keys(t.calendars).length, 2);
+  assert.equal(t.events.filter(e => e.cal === t.main).length, 0);
+});
+test('an event you add to the visits calendar blocks that slot', () => {
+  const t = sandbox(); t.post(visit(MON, '10:00')); t.calendars[Object.keys(t.calendars)[0]].createEvent('Closed for training', at(MON, 14), at(MON, 16));
+  assert.match(t.post(visit(MON, '14:00')).error, /taken/);
 });
